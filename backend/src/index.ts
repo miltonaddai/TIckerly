@@ -27,6 +27,14 @@ app.use("/api/*", csrfOrigin);
 app.use("/api/*", rateLimit);
 app.route("/", api);
 
-serve({ fetch: app.fetch, port: env.port }, () => {
+const server = serve({ fetch: app.fetch, port: env.port }, () => {
   console.log(`Tickerly API listening on http://localhost:${env.port}`);
+});
+
+server.on("error", (error: NodeJS.ErrnoException) => {
+  if (error.code === "EADDRINUSE") {
+    console.error(`Port ${env.port} is already in use. Stop the other process or set PORT in backend/.env.`);
+    process.exit(1);
+  }
+  throw error;
 });

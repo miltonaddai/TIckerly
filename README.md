@@ -18,7 +18,7 @@ Requires Node 20+ and Yarn 1.x.
 
 ```bash
 yarn install   # once, from the repo root
-yarn dev       # API (3001) + web (5173) + alert worker
+yarn dev       # API (3101) + web (5173) + alert worker
 ```
 
 Open http://localhost:5173. Every page (`/home`, `/screener`, `/alerts`, `/profile`) opens directly with no login. Requests without a session act as a shared demo user. You can register or log in (`demo@tickerly.app` / `tickerly123`) to get a separate account.
@@ -44,7 +44,9 @@ The app has no external services and no API keys:
 | `yarn start` | Run the API and preview the built web app |
 | `yarn test` | Backend and frontend test suites |
 
-App: http://localhost:5173 · API health: http://localhost:3001/api/health
+App: http://localhost:5173 · API health: http://localhost:3101/api/health
+
+`yarn dev` and `yarn start` first check that ports 3101 and 5173 are free. If either is taken, they stop and name the busy port instead of starting against the wrong server. To use another API port, set `PORT` in `backend/.env`; the web app's proxy reads the same value.
 
 ## Configuration
 
