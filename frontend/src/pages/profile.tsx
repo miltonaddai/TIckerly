@@ -1,16 +1,14 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { Camera, ChevronRight } from "lucide-react";
 import { GlassPanel } from "@/components/market";
-import { useLoadingOverlay } from "@/components/rive-loader";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { useAuth } from "@/hooks/use-auth";
+import { useProfile } from "@/hooks/use-profile";
 import { formatAssetClasses } from "@/lib/assets";
 import { readProfilePhoto } from "@/lib/avatar";
 import { profileApi } from "@/lib/queries";
@@ -24,17 +22,14 @@ const DEFAULT_PREFS: NotificationPrefs = {
 };
 
 export function ProfilePage() {
-  const { profile, logout, updateProfile } = useAuth();
-  const navigate = useNavigate();
+  const { profile, updateProfile } = useProfile();
   const queryClient = useQueryClient();
-  const [busy, setBusy] = useState<"logout" | null>(null);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile?.firstName ?? "");
   const [photo, setPhoto] = useState(profile?.avatarUrl ?? "");
   const [editError, setEditError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
-  useLoadingOverlay(busy !== null);
   const prefsQuery = useQuery({
     queryKey: ["notifications"],
     queryFn: profileApi.notifications,
@@ -93,7 +88,7 @@ export function ProfilePage() {
       <header className="mb-8">
         <h1 className="font-serif text-4xl">Profile & Settings</h1>
         <p className="mt-2 text-sm text-white/45">
-          Manage your account, alerts and trading preferences
+          Manage your profile, alerts and trading preferences
         </p>
       </header>
 
@@ -107,28 +102,10 @@ export function ProfilePage() {
               </AvatarFallback>
             </Avatar>
             <div className="mt-4 text-lg font-medium">{profile?.firstName || "Demo User"}</div>
-            <div className="text-sm text-white/45">{profile?.email || "demo@tickerly.app"}</div>
             <Button className="mt-6 w-full rounded-xl" variant="default" onClick={openEditor}>
               Edit profile
             </Button>
           </GlassPanel>
-
-          <Button
-            variant="destructive"
-            className="w-full rounded-xl"
-            disabled={busy !== null}
-            onClick={async () => {
-              setBusy("logout");
-              try {
-                await logout();
-                navigate({ to: "/" });
-              } catch {
-                setBusy(null);
-              }
-            }}
-          >
-            Sign out
-          </Button>
         </div>
 
         <div className="flex flex-col gap-5">
@@ -174,13 +151,7 @@ export function ProfilePage() {
           </GlassPanel>
 
           <GlassPanel className="p-6">
-            <h2 className="font-serif text-2xl">Security & Data</h2>
-            <Pref
-              title="Two-factor authentication"
-              hint="Protect your session with a second factor"
-              checked={profile?.twoFactorEnabled ?? true}
-              onChange={() => updateProfile({ twoFactorEnabled: !(profile?.twoFactorEnabled ?? true) })}
-            />
+            <h2 className="font-serif text-2xl">Brokers</h2>
             <Row label="Connected brokers" value={`${profile?.linkedBrokers ?? 2} linked`} />
           </GlassPanel>
         </div>

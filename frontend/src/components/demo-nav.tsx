@@ -11,13 +11,6 @@ const PAGES = [
     items: [{ to: "/", label: "Landing" }],
   },
   {
-    group: "Auth",
-    items: [
-      { to: "/login", label: "Login" },
-      { to: "/register", label: "Create account" },
-    ],
-  },
-  {
     group: "Onboarding",
     items: [
       { to: "/onboarding/name", label: "First name" },

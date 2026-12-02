@@ -12,14 +12,12 @@ export const isDemoMode = parseFlag(import.meta.env.VITE_DEMO_MODE);
 
 export const DEMO_PROFILE: Profile = {
   id: "00000000-0000-4000-8000-000000000001",
-  email: "demo@tickerly.app",
   firstName: "Demo",
   avatarUrl: null,
   assetClass: ["stocks"],
   experience: "1_3_years",
   currency: "USD ($)",
   timezone: "Eastern Time (UTC-5)",
-  twoFactorEnabled: true,
   linkedBrokers: 2,
   onboardingComplete: true,
 };

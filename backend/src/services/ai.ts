@@ -1,4 +1,4 @@
-import type { Quote, Session } from "../types";
+import type { Quote } from "../types";
 import { getMovers, getQuote, getQuotes } from "./market";
 import { getWatchlist } from "./watchlist";
 
@@ -16,10 +16,10 @@ export async function analyzeTicker(symbol: string) {
 }
 
 export async function chatWithMarket(
-  session: Session,
+  userId: string,
   input: { page: string; symbols: string[]; messages: ChatTurn[] },
 ) {
-  return ruleBasedReply(session, input);
+  return ruleBasedReply(userId, input);
 }
 
 function fmtPct(value: number) {
@@ -27,7 +27,7 @@ function fmtPct(value: number) {
 }
 
 /** Rule-based market assistant built from the current quote snapshot. */
-async function ruleBasedReply(session: Session, input: { page: string; symbols: string[]; messages: ChatTurn[] }) {
+async function ruleBasedReply(userId: string, input: { page: string; symbols: string[]; messages: ChatTurn[] }) {
   const question = input.messages[input.messages.length - 1]?.content ?? "";
   const all = await getQuotes();
   const mentioned = [...new Set((question.toUpperCase().match(/\b[A-Z]{1,5}\b/g) ?? []))]
@@ -48,7 +48,7 @@ async function ruleBasedReply(session: Session, input: { page: string; symbols: 
     for (const quote of movers.slice(0, 5)) {
       lines.push(`- **${quote.symbol}** ${fmtPct(quote.changePct)} at ${quote.price} — ${quote.signal ?? "Quiet"}`);
     }
-    const watchlist = await getWatchlist(session);
+    const watchlist = await getWatchlist(userId);
     if (watchlist.length) {
       const worst = [...watchlist].sort((a, b) => a.changePct - b.changePct)[0];
       lines.push("", `Weakest on your watchlist: **${worst.symbol}** (${fmtPct(worst.changePct)}).`);

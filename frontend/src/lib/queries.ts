@@ -7,32 +7,8 @@ import type {
   ScreenerFilter,
 } from "@/lib/types";
 
-export type RegisterResult = {
-  profile: Profile | null;
-  needsConfirmation: boolean;
-};
-
-export const authApi = {
-  me: () => api<Profile | null>("/auth/me"),
-  login: (email: string, password: string) =>
-    api<Profile>("/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    }),
-  register: (email: string, password: string) =>
-    api<RegisterResult>("/auth/register", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    }),
-  logout: () => api<void>("/auth/logout", { method: "POST" }),
-  updatePassword: (password: string) =>
-    api<boolean>("/auth/password", {
-      method: "POST",
-      body: JSON.stringify({ password }),
-    }),
-};
-
 export const profileApi = {
+  get: () => api<Profile>("/profile"),
   update: (patch: Partial<Profile>) =>
     api<Profile>("/profile", { method: "PATCH", body: JSON.stringify(patch) }),
   notifications: () => api<NotificationPrefs>("/profile/notifications"),

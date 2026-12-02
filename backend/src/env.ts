@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { z } from "zod";
 
 function readEnvText(path: string) {
   const buf = readFileSync(path);
@@ -39,12 +38,6 @@ export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   port: Number(process.env.PORT ?? 3101),
   appOrigin: process.env.APP_ORIGIN ?? "http://localhost:5173",
-  sessionSecret: process.env.SESSION_SECRET ?? "tickerly-dev-secret-change-me",
 };
 
 export const isProd = env.nodeEnv === "production";
-
-export function assertSafeSecrets() {
-  if (!isProd) return;
-  z.object({ sessionSecret: z.string().min(32) }).parse({ sessionSecret: env.sessionSecret });
-}

@@ -1,6 +1,6 @@
 import { uid } from "../lib/crypto";
 import { getQuote } from "./market";
-import type { AlertRule, AlertType, LiveAlert, Quote, Session } from "../types";
+import type { AlertRule, AlertType, LiveAlert, Quote } from "../types";
 
 const rules = new Map<string, AlertRule[]>();
 const events = new Map<string, LiveAlert[]>();
@@ -13,18 +13,18 @@ export function listRules(userId: string) {
   return rules.get(userId) ?? [];
 }
 
-export async function createRule(session: Session, input: { symbol: string; type: AlertType; target?: number }) {
+export async function createRule(userId: string, input: { symbol: string; type: AlertType; target?: number }) {
   const symbol = input.symbol.toUpperCase().replace(/[^A-Z0-9-]/g, "");
-  const existing = rules.get(session.sub) ?? [];
+  const existing = rules.get(userId) ?? [];
   const rule: AlertRule = {
     id: uid(),
-    userId: session.sub,
+    userId: userId,
     symbol,
     type: input.type,
     target: input.target,
     active: true,
   };
-  rules.set(session.sub, [...existing, rule]);
+  rules.set(userId, [...existing, rule]);
 
   const quote = await getQuote(symbol);
   const event: LiveAlert = {
@@ -40,7 +40,7 @@ export async function createRule(session: Session, input: { symbol: string; type
     changePct: quote?.changePct ?? 0,
     createdAt: new Date().toISOString(),
   };
-  events.set(session.sub, [event, ...listAlerts(session.sub)]);
+  events.set(userId, [event, ...listAlerts(userId)]);
   return event;
 }
 

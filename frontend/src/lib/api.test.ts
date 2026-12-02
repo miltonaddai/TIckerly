@@ -43,12 +43,11 @@ describe("api client", () => {
     await expect(api("/broken")).rejects.toMatchObject({ message: "Request failed", status: 500 });
   });
 
-  it("sends JSON bodies with credentials and the API prefix", async () => {
+  it("sends JSON bodies with the API prefix", async () => {
     const fetchMock = mockFetch(200, { data: true });
     await api("/alerts", { method: "POST", body: JSON.stringify({ symbol: "PEAR" }) });
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/api/alerts");
-    expect(init.credentials).toBe("include");
     expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
   });
 });

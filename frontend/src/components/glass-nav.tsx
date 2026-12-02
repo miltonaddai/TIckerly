@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ChartCandlestick, LogIn } from "lucide-react";
+import { ArrowRight, ChartCandlestick } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import type { Profile } from "@/lib/types";
@@ -86,12 +86,11 @@ export function GlassNav({ variant = "marketing", profile }: NavProps) {
           </Link>
         ) : (
           <Link
-            to="/login"
-            data-active={pathname === "/login" || undefined}
+            to="/home"
             className="group relative flex items-center gap-1.5 text-[15px] text-white/90 hover:text-white"
           >
-            <LogIn className="size-4" />
-            <NavLabel active={pathname === "/login"}>Login</NavLabel>
+            <NavLabel>Open app</NavLabel>
+            <ArrowRight className="size-4" />
           </Link>
         )}
       </nav>

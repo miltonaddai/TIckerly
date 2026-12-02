@@ -1,18 +1,8 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { withSession, type AppEnv } from "./middleware/auth";
-import { clearSessionCookie, writeSessionCookie } from "./lib/cookies";
-import {
-  AuthError,
-  getNotifications,
-  getProfile,
-  loginUser,
-  registerUser,
-  updateNotifications,
-  updatePassword,
-  updateProfile,
-} from "./services/auth";
+import { HttpError } from "./lib/errors";
+import { USER_ID, getNotifications, getProfile, updateNotifications, updateProfile } from "./services/profile";
 import { analyzeTicker, chatWithMarket } from "./services/ai";
 import { createRule, listAlerts } from "./services/alerts";
 import { getMovers, getMarketSnapshot } from "./services/market";
@@ -20,11 +10,6 @@ import { addWatchlistSymbol, getWatchlist, removeWatchlistSymbol } from "./servi
 import { applyScreen, scoreMatch } from "./services/screener";
 import { consumeRateLimit } from "./lib/rate-limit";
 import type { AlertType, Profile } from "./types";
-
-const credentials = z.object({
-  email: z.string().email(),
-  password: z.string().min(8).max(72),
-});
 
 const profilePatch = z
   .object({
@@ -40,7 +25,6 @@ const profilePatch = z
     experience: z.enum(["just_starting", "1_3_years", "3_7_years", "7_plus"]).optional(),
     currency: z.string().max(20).optional(),
     timezone: z.string().max(60).optional(),
-    twoFactorEnabled: z.boolean().optional(),
     onboardingComplete: z.boolean().optional(),
   })
   .strict();
@@ -75,79 +59,30 @@ const filterSchema = z.object({
 export const WATCHLIST_LIMIT = 50;
 export const ALERT_LIMIT = 50;
 
-function authError(error: unknown, fallback: string, status: 400 | 401 = 400) {
-  if (error instanceof AuthError) {
-    return { message: error.message, status: error.status as 400 | 401 | 403 | 503 };
-  }
-  return { message: error instanceof Error ? error.message : fallback, status };
+function httpError(error: unknown, fallback: string) {
+  if (error instanceof HttpError) return { message: error.message, status: error.status };
+  return { message: error instanceof Error ? error.message : fallback, status: 400 as const };
 }
 
 export function createApp() {
-  const app = new Hono<AppEnv>().basePath("/api");
-
-  app.use("*", withSession);
+  const app = new Hono().basePath("/api");
 
   app.get("/health", (c) => c.json({ ok: true, service: "tickerly-api" }));
 
-  app.post("/auth/register", zValidator("json", credentials), async (c) => {
-    try {
-      const { email, password } = c.req.valid("json");
-      const { session, profile, needsConfirmation } = await registerUser(email.toLowerCase(), password);
-      if (session) writeSessionCookie(c, session);
-      return c.json({ data: { profile, needsConfirmation } }, 201);
-    } catch (error) {
-      const { message, status } = authError(error, "Register failed");
-      return c.json({ error: message }, status);
-    }
-  });
-
-  app.post("/auth/login", zValidator("json", credentials), async (c) => {
-    try {
-      const { email, password } = c.req.valid("json");
-      const { session, profile } = await loginUser(email.toLowerCase(), password);
-      writeSessionCookie(c, session);
-      return c.json({ data: profile });
-    } catch (error) {
-      const { message, status } = authError(error, "Invalid email or password", 401);
-      return c.json({ error: message }, status);
-    }
-  });
-
-  app.post("/auth/logout", async (c) => {
-    clearSessionCookie(c);
-    return c.json({ data: true });
-  });
-
-  app.get("/auth/me", async (c) => {
-    return c.json({ data: await getProfile(c.get("session")) });
-  });
-
-  app.post(
-    "/auth/password",
-    zValidator("json", z.object({ password: z.string().min(8).max(72) })),
-    async (c) => {
-      try {
-        await updatePassword(c.get("session"), c.req.valid("json").password);
-        return c.json({ data: true });
-      } catch (error) {
-        const { message, status } = authError(error, "Unable to update password");
-        return c.json({ error: message }, status);
-      }
-    },
-  );
+  app.get("/profile", (c) => c.json({ data: getProfile() }));
 
   app.patch("/profile", zValidator("json", profilePatch), async (c) => {
     const patch = { ...c.req.valid("json") } as Partial<Profile>;
-    const profile = await updateProfile(c.get("session"), patch);
+    const profile = updateProfile(patch);
     return c.json({ data: profile });
   });
 
   app.get("/profile/notifications", async (c) => {
-    return c.json({ data: await getNotifications(c.get("session")) });
+    return c.json({ data: getNotifications() });
   });
 
   app.put("/profile/notifications", zValidator("json", notificationSchema), async (c) => {
-    return c.json({ data: await updateNotifications(c.get("session"), c.req.valid("json")) });
+    return c.json({ data: updateNotifications(c.req.valid("json")) });
   });
 
   app.get("/market/movers", async (c) => c.json({ data: await getMovers() }));
@@ -156,9 +91,9 @@ export function createApp() {
   });
   app.get("/market/watchlist", async (c) => {
     try {
-      return c.json({ data: await getWatchlist(c.get("session")) });
+      return c.json({ data: await getWatchlist(USER_ID) });
     } catch (error) {
-      const { message, status } = authError(error, "Unable to load watchlist");
+      const { message, status } = httpError(error, "Unable to load watchlist");
       return c.json({ error: message }, status);
     }
   });
@@ -167,19 +102,18 @@ export function createApp() {
     zValidator("json", z.object({ symbol: z.string().min(1).max(12) })),
     async (c) => {
       try {
-        const session = c.get("session");
-        return c.json({ data: await addWatchlistSymbol(session, c.req.valid("json").symbol, WATCHLIST_LIMIT) });
+        return c.json({ data: await addWatchlistSymbol(USER_ID, c.req.valid("json").symbol, WATCHLIST_LIMIT) });
       } catch (error) {
-        const { message, status } = authError(error, "Unable to save watchlist");
+        const { message, status } = httpError(error, "Unable to save watchlist");
         return c.json({ error: message }, status);
       }
     },
   );
   app.delete("/market/watchlist/:symbol", async (c) => {
     try {
-      return c.json({ data: await removeWatchlistSymbol(c.get("session"), c.req.param("symbol") ?? "") });
+      return c.json({ data: await removeWatchlistSymbol(USER_ID, c.req.param("symbol") ?? "") });
     } catch (error) {
-      const { message, status } = authError(error, "Unable to update watchlist");
+      const { message, status } = httpError(error, "Unable to update watchlist");
       return c.json({ error: message }, status);
     }
   });
@@ -203,7 +137,7 @@ export function createApp() {
     },
   );
 
-  app.get("/alerts", (c) => c.json({ data: listAlerts(c.get("session").sub) }));
+  app.get("/alerts", (c) => c.json({ data: listAlerts(USER_ID) }));
 
   app.post(
     "/alerts",
@@ -223,12 +157,11 @@ export function createApp() {
       }),
     ),
     async (c) => {
-      const session = c.get("session");
-      if (listAlerts(session.sub).length >= ALERT_LIMIT) {
+      if (listAlerts(USER_ID).length >= ALERT_LIMIT) {
         return c.json({ error: `Alert limit reached (${ALERT_LIMIT}).` }, 403);
       }
       const body = c.req.valid("json");
-      return c.json({ data: await createRule(session, { ...body, type: body.type as AlertType }) }, 201);
+      return c.json({ data: await createRule(USER_ID, { ...body, type: body.type as AlertType }) }, 201);
     },
   );
 
@@ -257,11 +190,11 @@ export function createApp() {
       }),
     ),
     async (c) => {
-      const limited = await consumeRateLimit(`ai:${c.get("session").sub}`, 20);
+      const limited = await consumeRateLimit(`ai:${USER_ID}`, 20);
       if (!limited.ok) return c.json({ error: "Too many assistant requests. Try again in a minute." }, 429);
       try {
         const body = c.req.valid("json");
-        const reply = await chatWithMarket(c.get("session"), {
+        const reply = await chatWithMarket(USER_ID, {
           page: body.page,
           symbols: body.symbols ?? [],
           messages: body.messages,

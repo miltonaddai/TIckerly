@@ -1,6 +1,6 @@
-import { AuthError } from "./auth";
+import { HttpError } from "../lib/errors";
 import { getQuotes } from "./market";
-import type { Quote, Session } from "../types";
+import type { Quote } from "../types";
 
 const memory = new Map<string, string[]>();
 
@@ -8,8 +8,8 @@ function normalizeSymbol(raw: string) {
   return raw.toUpperCase().replace(/[^A-Z0-9.-]/g, "").slice(0, 12);
 }
 
-async function listSymbols(session: Session) {
-  return memory.get(session.sub) ?? [];
+async function listSymbols(userId: string) {
+  return memory.get(userId) ?? [];
 }
 
 async function quotesFor(symbols: string[]): Promise<Quote[]> {
@@ -28,28 +28,28 @@ async function quotesFor(symbols: string[]): Promise<Quote[]> {
   );
 }
 
-export async function getWatchlist(session: Session) {
-  return quotesFor(await listSymbols(session));
+export async function getWatchlist(userId: string) {
+  return quotesFor(await listSymbols(userId));
 }
 
-export async function addWatchlistSymbol(session: Session, raw: string, cap: number) {
+export async function addWatchlistSymbol(userId: string, raw: string, cap: number) {
   const symbol = normalizeSymbol(raw);
-  if (!symbol) throw new AuthError("Enter a ticker symbol", 400);
-  const current = await listSymbols(session);
+  if (!symbol) throw new HttpError("Enter a ticker symbol", 400);
+  const current = await listSymbols(userId);
   if (current.includes(symbol)) return quotesFor(current);
   if (current.length >= cap) {
-    throw new AuthError("Watchlist limit reached.", 403);
+    throw new HttpError("Watchlist limit reached.", 403);
   }
 
-  memory.set(session.sub, [...current, symbol]);
+  memory.set(userId, [...current, symbol]);
   return quotesFor([...current, symbol]);
 }
 
-export async function removeWatchlistSymbol(session: Session, raw: string) {
+export async function removeWatchlistSymbol(userId: string, raw: string) {
   const symbol = normalizeSymbol(raw);
-  if (!symbol) throw new AuthError("Enter a ticker symbol", 400);
+  if (!symbol) throw new HttpError("Enter a ticker symbol", 400);
 
-  const next = (memory.get(session.sub) ?? []).filter((item) => item !== symbol);
-  memory.set(session.sub, next);
+  const next = (memory.get(userId) ?? []).filter((item) => item !== symbol);
+  memory.set(userId, next);
   return quotesFor(next);
 }

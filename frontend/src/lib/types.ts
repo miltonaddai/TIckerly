@@ -7,14 +7,12 @@ export type ExperienceLevel =
 
 export type Profile = {
   id: string;
-  email: string;
   firstName: string;
   avatarUrl: string | null;
   assetClass: AssetClass[];
   experience: ExperienceLevel;
   currency: string;
   timezone: string;
-  twoFactorEnabled: boolean;
   linkedBrokers: number;
   onboardingComplete: boolean;
 };

@@ -21,13 +21,13 @@ yarn install   # once, from the repo root
 yarn dev       # API (3101) + web (5173) + alert worker
 ```
 
-Open http://localhost:5173. Every page (`/home`, `/screener`, `/alerts`, `/profile`) opens directly with no login. Requests without a session act as a shared demo user. You can register or log in (`demo@tickerly.app` / `tickerly123`) to get a separate account.
+Open http://localhost:5173. Every page (`/home`, `/screener`, `/alerts`, `/profile`) opens directly. There are no accounts or logins: the app runs as a single local user.
 
 The app has no external services and no API keys:
 
 | Feature | Implementation |
 | --- | --- |
-| Accounts, profile, watchlist, alerts | In-memory store (reset on API restart) |
+| Profile, watchlist, alerts | In-memory store (reset on API restart) |
 | Market data | Generated quotes for 114 fictional companies and index funds that drift every 5 minutes. **Not real prices or real companies.** |
 | AI assistant | Rule-based summary of the current quotes |
 | Limits | 50 watchlist symbols and 50 alert rules per user. No plans or payments |
@@ -50,7 +50,7 @@ App: http://localhost:5173 · API health: http://localhost:3101/api/health
 
 ## Configuration
 
-`backend/.env.example` lists the only settings: `PORT`, `APP_ORIGIN`, and `SESSION_SECRET`. All three have defaults, so a `.env` file is optional.
+`backend/.env.example` lists the only settings: `PORT` and `APP_ORIGIN`. Both have defaults, so a `.env` file is optional.
 
 ## Stack
 
@@ -59,7 +59,7 @@ App: http://localhost:5173 · API health: http://localhost:3101/api/health
 
 ## Security note
 
-Every route is open. Sessions are still signed and encrypted cookies (AES-GCM + HMAC), but a missing cookie falls back to the demo user instead of returning 401. Origin checks, rate limiting, Zod validation, and security headers stay on. Don't expose this publicly as-is.
+There is no authentication: every route is open and all requests share one user. Origin checks, rate limiting, Zod validation, and security headers stay on. Don't expose this publicly as-is.
 
 ## Contributing
 

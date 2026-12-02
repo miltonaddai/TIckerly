@@ -3,14 +3,12 @@ export type ExperienceLevel = "just_starting" | "1_3_years" | "3_7_years" | "7_p
 
 export type Profile = {
   id: string;
-  email: string;
   firstName: string;
   avatarUrl: string | null;
   assetClass: AssetClass[];
   experience: ExperienceLevel;
   currency: string;
   timezone: string;
-  twoFactorEnabled: boolean;
   linkedBrokers: number;
   onboardingComplete: boolean;
 };
@@ -92,8 +90,3 @@ export type NotificationPrefs = {
   weeklyDigest: boolean;
 };
 
-export type Session = {
-  sub: string;
-  email: string;
-  exp: number;
-};

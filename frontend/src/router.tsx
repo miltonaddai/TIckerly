@@ -11,14 +11,12 @@ import { GlassNav } from "@/components/glass-nav";
 import { DemoNav } from "@/components/demo-nav";
 import { AppFooter } from "@/components/app-footer";
 import { AiChat } from "@/components/ai-chat";
-import { useAuth } from "@/hooks/use-auth";
+import { useProfile } from "@/hooks/use-profile";
 import { LoadingProvider, useLoadingOverlay } from "@/components/rive-loader";
 import { queryClient } from "@/lib/query-client";
 import { cn } from "@/lib/utils";
-import { useAuthStore } from "@/stores/auth";
+import { useProfileStore } from "@/stores/profile";
 import { LandingPage } from "@/pages/landing";
-import { LoginPage } from "@/pages/login";
-import { RegisterPage } from "@/pages/register";
 import {
   OnboardingAssetPage,
   OnboardingExperiencePage,
@@ -32,7 +30,7 @@ import { ProfilePage } from "@/pages/profile";
 const APP_PREFIXES = ["/home", "/screener", "/alerts", "/profile"];
 
 function Shell() {
-  const { profile } = useAuth();
+  const { profile } = useProfile();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isApp = APP_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const lockViewport = pathname.startsWith("/alerts") || pathname.startsWith("/home");
@@ -73,23 +71,13 @@ function Root() {
 
 const rootRoute = createRootRoute({
   component: Root,
-  // No auth gate: load the current (or demo) profile for display only.
+  // Load the profile for display.
   beforeLoad: () => {
-    void useAuthStore.getState().hydrate();
+    void useProfileStore.getState().hydrate();
   },
 });
 
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: LandingPage });
-const loginRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/login",
-  component: LoginPage,
-});
-const registerRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/register",
-  component: RegisterPage,
-});
 const onboardingNameRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/onboarding/name",
@@ -129,8 +117,6 @@ const profileRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
-  loginRoute,
-  registerRoute,
   onboardingNameRoute,
   onboardingAssetRoute,
   onboardingExperienceRoute,

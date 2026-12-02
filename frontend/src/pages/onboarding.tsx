@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAuth } from "@/hooks/use-auth";
+import { useProfile } from "@/hooks/use-profile";
 import { ASSET_OPTIONS } from "@/lib/assets";
 import { useOnboardingStore } from "@/stores/onboarding";
 import type { ExperienceLevel } from "@/lib/types";
@@ -50,7 +50,7 @@ function ContinueButton({
 }
 
 export function OnboardingNamePage() {
-  const { profile } = useAuth();
+  const { profile } = useProfile();
   const navigate = useNavigate();
   const firstName = useOnboardingStore((state) => state.firstName);
   const setFirstName = useOnboardingStore((state) => state.setFirstName);
@@ -119,7 +119,7 @@ export function OnboardingAssetPage() {
 }
 
 export function OnboardingExperiencePage() {
-  const { profile, updateProfile } = useAuth();
+  const { profile, updateProfile } = useProfile();
   const navigate = useNavigate();
   const level = useOnboardingStore((state) => state.experience);
   const setExperience = useOnboardingStore((state) => state.setExperience);

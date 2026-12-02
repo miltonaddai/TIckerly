@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { allRules, createRule, evaluateRule, listAlerts, listRules, pushEvent } from "./alerts";
-import { newSession } from "../lib/session";
 import type { AlertRule, LiveAlert, Quote } from "../types";
 
 const quote: Quote = { symbol: "PEAR", name: "Pear Computing", price: 200, changePct: 1, volume: 1_000_000, volRatio: 1 };
@@ -50,8 +49,8 @@ describe("evaluateRule", () => {
 
 describe("rule storage", () => {
   it("keeps rules and events per user and sanitises the symbol", async () => {
-    const alice = newSession("alice", "alice@example.com");
-    const bob = newSession("bob", "bob@example.com");
+    const alice = "alice";
+    const bob = "bob";
 
     const event = await createRule(alice, { symbol: " nv$du ", type: "PRICE_TARGET", target: 500 });
     expect(event.symbol).toBe("NVDU");
@@ -60,12 +59,12 @@ describe("rule storage", () => {
     expect(listRules("alice")).toHaveLength(1);
     expect(listAlerts("alice")).toHaveLength(1);
     expect(listRules("bob")).toHaveLength(0);
-    expect(listAlerts(bob.sub)).toHaveLength(0);
+    expect(listAlerts(bob)).toHaveLength(0);
     expect(allRules().map(([userId]) => userId)).toContain("alice");
   });
 
   it("describes non-price rules by type", async () => {
-    const event = await createRule(newSession("carol", "carol@example.com"), {
+    const event = await createRule("carol", {
       symbol: "TSLO",
       type: "VOLUME_SURGE",
     });
